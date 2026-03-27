@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "universal-llm-langchain"
+version = "0.1.0"
+description = "Universal LangChain chat interface for cloud providers and local vLLM backends."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "OpenAI Codex" }]
+dependencies = [
+  "langchain-core",
+  "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai"]
+anthropic = ["langchain-anthropic"]
+google = ["langchain-google-genai"]
+aws = ["langchain-aws"]
+ollama = ["langchain-ollama"]
+api = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
+all = [
+  "langchain-openai",
+  "langchain-anthropic",
+  "langchain-google-genai",
+  "langchain-aws",
+  "langchain-ollama",
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
