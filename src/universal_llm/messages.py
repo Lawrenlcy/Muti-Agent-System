@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import Sequence
 from typing import Any, TypeAlias
 
@@ -21,6 +22,32 @@ _ROLE_TO_MESSAGE = {
     "assistant": AIMessage,
     "ai": AIMessage,
 }
+
+
+def message_content_to_text(content: Any) -> str:
+    if isinstance(content, str):
+        return content
+
+    if isinstance(content, list):
+        chunks: list[str] = []
+        for item in content:
+            if isinstance(item, str):
+                chunks.append(item)
+            elif isinstance(item, dict):
+                text = item.get("text")
+                if text:
+                    chunks.append(str(text))
+                else:
+                    chunks.append(json.dumps(item, ensure_ascii=False, default=str))
+            else:
+                chunks.append(str(item))
+        return "\n".join(chunks)
+
+    return str(content)
+
+
+def message_to_text(message: BaseMessage) -> str:
+    return message_content_to_text(message.content)
 
 
 def _to_message(item: MessageItem) -> BaseMessage:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "universal-llm-langchain"
-version = "0.1.0"
+version = "0.2.0"
 description = "Universal LangChain chat interface for cloud providers and local vLLM backends."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -20,7 +20,8 @@ anthropic = ["langchain-anthropic"]
 google = ["langchain-google-genai"]
 aws = ["langchain-aws"]
 ollama = ["langchain-ollama"]
-api = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
+agent = ["httpx>=0.27", "beautifulsoup4>=4.12"]
+api = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "httpx>=0.27", "beautifulsoup4>=4.12"]
 all = [
   "langchain-openai",
   "langchain-anthropic",
@@ -29,6 +30,8 @@ all = [
   "langchain-ollama",
   "fastapi>=0.110",
   "uvicorn[standard]>=0.29",
+  "httpx>=0.27",
+  "beautifulsoup4>=4.12",
 ]
 dev = ["pytest>=8.0"]
 

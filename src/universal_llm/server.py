@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from .client import UniversalLLMClient
 from .config import LLMConfig
 from .factory import ProviderDependencyError, get_supported_providers
+from .teacher_agent import TeacherAgent
 
 
 class ChatMessagePayload(BaseModel):
@@ -58,6 +59,29 @@ class OpenAICompatChatRequest(BaseModel):
     credentials_profile_name: str | None = None
     provider_options: dict[str, Any] | None = None
     stream: bool = False
+
+
+class TeacherAskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str
+    subject: str | None = None
+    provider: str | None = None
+    model: str | None = None
+    api_key: str | None = None
+    api_key_env: str | None = None
+    base_url: str | None = None
+    temperature: float | None = None
+    max_tokens: int | None = None
+    timeout: float | None = None
+    max_retries: int | None = None
+    organization: str | None = None
+    system_prompt: str | None = None
+    region_name: str | None = None
+    credentials_profile_name: str | None = None
+    provider_options: dict[str, Any] = Field(default_factory=dict)
+    invoke_kwargs: dict[str, Any] = Field(default_factory=dict)
+    search_max_results: int = 5
 
 
 def _env_or_none(name: str) -> str | None:
@@ -148,16 +172,17 @@ def _chat_completion_response(model: str, text: str) -> dict[str, Any]:
     }
 
 
-app = FastAPI(title="Universal LLM API", version="0.1.0")
+app = FastAPI(title="Universal LLM API", version="0.2.0")
 
 
 @app.get("/")
 def root() -> dict[str, Any]:
     return {
         "name": "Universal LLM API",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "docs": "/docs",
         "supported_providers": get_supported_providers(),
+        "features": ["chat", "tool-calling", "teacher-agent"],
     }
 
 
@@ -190,10 +215,46 @@ def chat(request: ChatRequest) -> dict[str, Any]:
     }
 
 
+@app.post("/teacher/ask")
+def teacher_ask(request: TeacherAskRequest) -> dict[str, Any]:
+    config = _build_config(
+        request.model_dump(
+            exclude={
+                "question",
+                "subject",
+                "invoke_kwargs",
+                "search_max_results",
+            },
+            exclude_none=True,
+        )
+    )
+
+    try:
+        agent = TeacherAgent(
+            config,
+            search_max_results=request.search_max_results,
+        )
+        result = agent.ask(request.question, subject=request.subject, **request.invoke_kwargs)
+    except ProviderDependencyError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"教师 Agent 调用失败: {exc}") from exc
+
+    return {
+        "provider": config.provider,
+        "model": config.model,
+        "subject": request.subject,
+        "search_query": result.search_query,
+        "materials": result.materials,
+        "answer": result.answer,
+        "sources": result.sources,
+    }
+
+
 @app.post("/v1/chat/completions")
 def openai_compatible_chat(request: OpenAICompatChatRequest) -> dict[str, Any]:
     if request.stream:
-        raise HTTPException(status_code=400, detail="当前服务层暂未实现 HTTP streaming，可先使用 stream=false")
+        raise HTTPException(status_code=400, detail="当前服务层暂未实现 HTTP streaming，建议使用 stream=false")
 
     payload = request.model_dump(exclude={"messages", "stream"}, exclude_none=True)
     payload["provider_options"] = payload.get("provider_options") or {}

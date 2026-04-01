@@ -43,7 +43,7 @@ def _optional_attr(module_name: str, attr_name: str, install_hint: str):
         module = import_module(module_name)
     except ModuleNotFoundError as exc:
         raise ProviderDependencyError(
-            f"缺少依赖 {module_name!r}，请先执行: {install_hint}"
+            f"缺少依赖 {module_name!r}，可执行以下命令安装: {install_hint}"
         ) from exc
     return getattr(module, attr_name)
 
@@ -101,7 +101,7 @@ def _build_azure_openai(config: LLMConfig) -> BaseChatModel:
         )
 
     kwargs = {
-        "model": config.model,  # Azure v1 API 中这里填写 deployment name
+        "model": config.model,  # Azure v1 API 中该字段填写 deployment name
         "base_url": config.base_url,
         **_openai_runtime_kwargs(config),
         **config.provider_options,
